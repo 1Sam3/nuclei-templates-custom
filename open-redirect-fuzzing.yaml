@@ -1,0 +1,57 @@
+id: open-redirect-fuzzing
+
+info:
+  name: Open Redirect (Fuzzing)
+  author: 1Sam3
+  severity: medium
+  description: Detects open redirect via common redirect parameter names.
+  reference:
+    - https://owasp.org/www-community/attacks/Unvalidated_Redirects_and_Forwards_Cheat_Sheet
+  classification:
+    cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N
+    cvss-score: 6.1
+    cwe-id: CWE-601
+  tags: open-redirect,redirect,dast,fuzzing
+  metadata:
+    max-request: 6
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}"
+
+    payloads:
+      redirect_param:
+        - "redirect"
+        - "url"
+        - "next"
+        - "return"
+        - "returnUrl"
+        - "dest"
+        - "destination"
+
+    fuzzing:
+      - part: query
+        type: replace
+        mode: single
+        keys-regex:
+          - "{{redirect_param}}"
+        fuzz:
+          - "https://example.com"
+
+    stop-at-first-match: true
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 301
+          - 302
+          - 307
+
+      - type: word
+        part: header
+        words:
+          - "location: https://example.com"
+        condition: or
+        case-insensitive: true

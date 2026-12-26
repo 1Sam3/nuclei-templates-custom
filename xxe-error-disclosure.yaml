@@ -1,0 +1,57 @@
+id: xxe-error-disclosure
+
+info:
+  name: XXE (Error-Based)
+  author: 1Sam3
+  severity: high
+  description: Detects XXE by triggering XML parser errors in the response.
+  reference:
+    - https://portswigger.net/web-security/xxe
+  classification:
+    cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+    cvss-score: 7.5
+    cwe-id: CWE-611
+  tags: xxe,xml,injection,dast
+  metadata:
+    max-request: 4
+
+http:
+  - method: POST
+    path:
+      - "{{BaseURL}}/api/xml"
+      - "{{BaseURL}}/xml"
+      - "{{BaseURL}}/api/v1/xml"
+      - "{{BaseURL}}/import"
+
+    headers:
+      Content-Type: "application/xml"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+
+    body: '<?xml version="1.0"?><!DOCTYPE root [<!ENTITY xxe SYSTEM "file:///nonexistent/nuclei-xxe-canary">]><root>&xxe;</root>'
+
+    stop-at-first-match: true
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+          - 500
+
+      - type: word
+        part: body
+        words:
+          - "org.apache.xerces"
+          - "SAXParseException"
+          - "XMLSyntaxError"
+          - "lxml.etree"
+          - "System.Xml"
+          - "DOCTYPE"
+        condition: or
+
+      - type: word
+        part: body
+        words:
+          - "<!DOCTYPE"
+          - "<html"
+        negative: true

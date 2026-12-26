@@ -1,0 +1,42 @@
+id: race-condition-coupon-abuse
+
+info:
+  name: Race Condition (Coupon Abuse)
+  author: 1Sam3
+  severity: high
+  description: Detects race conditions in coupon/discount application endpoints.
+  reference:
+    - https://portswigger.net/web-security/race-conditions
+  classification:
+    cvss-metrics: CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N
+    cvss-score: 7.4
+    cwe-id: CWE-362
+  tags: race-condition,race,coupon,logic
+  metadata:
+    max-request: 10
+
+http:
+  - method: POST
+    path:
+      - "{{BaseURL}}/api/coupon"
+      - "{{BaseURL}}/coupon/apply"
+      - "{{BaseURL}}/api/discount"
+
+    headers:
+      Content-Type: "application/json"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+
+    body: '{"code":"DISCOUNT50"}'
+
+    race: true
+    race_count: 10
+
+    matchers-condition: and
+    matchers:
+      - type: word
+        part: body
+        words:
+          - "Coupon applied successfully"
+          - "Discount applied"
+          - "Success"
+        condition: or
