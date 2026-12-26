@@ -1,0 +1,136 @@
+id: my-frst-0day-spring-actuator
+
+info:
+  name: Spring Boot Actuator Env Exposure
+  author: pentester
+  severity: high
+  description: Detects exposed Spring Boot Actuator endpoints with WAF bypass headers
+  reference:
+    - https://docs.spring.io/spring-boot/docs/current/reference/html/actuator.html
+    - https://www.cvedetails.com/cve/CVE-2022-22947/
+  classification:
+    cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+    cvss-score: 7.5
+    cwe-id: CWE-200
+  tags: exposure,spring,actuator,env,config,bypass
+  metadata:
+    max-request: 20
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/actuator/env"
+      - "{{BaseURL}}/actuator/env/"
+      - "{{BaseURL}}/actuator/env?debug=true"
+      - "{{BaseURL}}/actuator"
+      - "{{BaseURL}}/actuator/health"
+
+    headers:
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36"
+      X-Forwarded-For: "127.0.0.1"
+      X-Originating-IP: "127.0.0.1"
+      X-Remote-IP: "127.0.0.1"
+      X-Remote-Addr: "127.0.0.1"
+      X-Client-IP: "127.0.0.1"
+      X-Forwarded-Host: "localhost"
+      X-Custom-IP-Authorization: "127.0.0.1"
+      X-Original-URL: "/actuator/env"
+      X-Rewrite-URL: "/actuator/env"
+
+    stop-at-first-match: true
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+
+      - type: word
+        part: body
+        words:
+          - '"activeProfiles"'
+          - '"propertySources"'
+          - '"spring.datasource"'
+          - '"systemProperties"'
+        condition: or
+
+      - type: word
+        part: body
+        words:
+          - "<!DOCTYPE"
+          - "<html"
+          - "404 Not Found"
+        negative: true
+
+      - type: dsl
+        dsl:
+          - "len(body) > 50"
+
+  - method: GET
+    path:
+      - "{{BaseURL}}/actuator/heapdump"
+      - "{{BaseURL}}/actuator/heapdump/"
+      - "{{BaseURL}}/heapdump"
+
+    headers:
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36"
+      X-Forwarded-For: "127.0.0.1"
+      X-Custom-IP-Authorization: "127.0.0.1"
+      X-Original-URL: "/actuator/heapdump"
+
+    stop-at-first-match: true
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+
+      - type: word
+        part: body
+        words:
+          - "JAVA PROFILE"
+          - "HPROF"
+        condition: or
+
+      - type: dsl
+        dsl:
+          - "len(body) > 1000"
+
+  - method: GET
+    path:
+      - "{{BaseURL}}/actuator/mappings"
+      - "{{BaseURL}}/actuator/mappings/"
+
+    headers:
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36"
+      X-Forwarded-For: "127.0.0.1"
+      X-Custom-IP-Authorization: "127.0.0.1"
+      X-Original-URL: "/actuator/mappings"
+
+    stop-at-first-match: true
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+
+      - type: word
+        part: body
+        words:
+          - '"contexts"'
+          - '"mappings"'
+          - '"dispatcherServlets"'
+        condition: or
+
+      - type: word
+        part: body
+        words:
+          - "<!DOCTYPE"
+          - "<html"
+        negative: true
+
+      - type: dsl
+        dsl:
+          - "len(body) > 100"

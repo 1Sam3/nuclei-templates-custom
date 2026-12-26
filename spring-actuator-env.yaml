@@ -1,0 +1,67 @@
+id: spring-actuator-env-exposure
+
+info:
+  name: Spring Boot Actuator Env Exposure
+  author: pentester
+  severity: high
+  description: Detects exposed Spring Boot Actuator /actuator/env endpoint that leaks environment variables
+  reference:
+    - https://docs.spring.io/spring-boot/docs/current/reference/html/actuator.html
+  classification:
+    cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+    cvss-score: 7.5
+    cwe-id: CWE-200
+  tags: exposure,spring,actuator,env,config
+  metadata:
+    max-request: 12
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/actuator/env"
+      - "{{BaseURL}}/actuator/env/"
+      - "{{BaseURL}}/actuator/env?debug=true"
+      - "{{BaseURL}}/actuator"
+      - "{{BaseURL}}/actuator/health"
+      - "{{BaseURL}}/env"
+
+    headers:
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36"
+      X-Forwarded-For: "127.0.0.1"
+      X-Originating-IP: "127.0.0.1"
+      X-Remote-IP: "127.0.0.1"
+      X-Remote-Addr: "127.0.0.1"
+      X-Client-IP: "127.0.0.1"
+      X-Forwarded-Host: "localhost"
+      X-Custom-IP-Authorization: "127.0.0.1"
+      X-Original-URL: "/actuator/env"
+      X-Rewrite-URL: "/actuator/env"
+
+    stop-at-first-match: true
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+
+      - type: word
+        part: body
+        words:
+          - '"activeProfiles"'
+          - '"propertySources"'
+          - '"systemProperties"'
+          - '"spring.datasource"'
+        condition: or
+
+      - type: word
+        part: body
+        words:
+          - "<!DOCTYPE"
+          - "<html"
+          - "404 Not Found"
+        negative: true
+
+      - type: dsl
+        dsl:
+          - "len(body) > 50"

@@ -1,0 +1,61 @@
+id: swagger-openapi-exposure
+
+info:
+  name: Swagger / OpenAPI Specification Exposure
+  author: pentester
+  severity: medium
+  description: Detects exposed Swagger UI or OpenAPI specification files.
+  reference:
+    - https://swagger.io/specification/
+  classification:
+    cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+    cvss-score: 5.3
+    cwe-id: CWE-538
+  tags: exposure,swagger,openapi,api
+  metadata:
+    max-request: 10
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/swagger.json"
+      - "{{BaseURL}}/openapi.json"
+      - "{{BaseURL}}/api-docs"
+      - "{{BaseURL}}/v1/api-docs"
+      - "{{BaseURL}}/v2/api-docs"
+      - "{{BaseURL}}/v3/api-docs"
+      - "{{BaseURL}}/swagger-ui.html"
+      - "{{BaseURL}}/swagger/index.html"
+      - "{{BaseURL}}/docs"
+      - "{{BaseURL}}/api/swagger.json"
+
+    headers:
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+
+    stop-at-first-match: true
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+
+      - type: word
+        part: body
+        words:
+          - '"swagger"'
+          - '"openapi"'
+          - '"paths"'
+          - '"definitions"'
+        condition: or
+
+      - type: word
+        part: body
+        words:
+          - '<!DOCTYPE'
+          - '<html'
+        negative: true
+
+      - type: dsl
+        dsl:
+          - "len(body) > 100"

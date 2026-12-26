@@ -1,0 +1,87 @@
+id: backup-file-exposure
+
+info:
+  name: Exposed Backup Files
+  author: pentester
+  severity: high
+  description: Detects exposed backup, archive, and database dump files that may contain source code or credentials
+  reference:
+    - https://owasp.org/www-community/attacks/Information_exposure
+  classification:
+    cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+    cvss-score: 7.5
+    cwe-id: CWE-538
+  tags: exposure,backup,config,secrets
+  metadata:
+    max-request: 24
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/backup.zip"
+      - "{{BaseURL}}/backup.tar.gz"
+      - "{{BaseURL}}/backup.sql"
+      - "{{BaseURL}}/backup.rar"
+      - "{{BaseURL}}/site.zip"
+      - "{{BaseURL}}/site.tar.gz"
+      - "{{BaseURL}}/www.zip"
+      - "{{BaseURL}}/www.tar.gz"
+      - "{{BaseURL}}/db.sql"
+      - "{{BaseURL}}/database.sql"
+      - "{{BaseURL}}/dump.sql"
+      - "{{BaseURL}}/index.php.bak"
+      - "{{BaseURL}}/index.php.old"
+      - "{{BaseURL}}/index.php~"
+      - "{{BaseURL}}/index.php.swp"
+      - "{{BaseURL}}/config.php.bak"
+      - "{{BaseURL}}/config.php.old"
+      - "{{BaseURL}}/config.php~"
+      - "{{BaseURL}}/wp-config.php.bak"
+      - "{{BaseURL}}/wp-config.php.old"
+      - "{{BaseURL}}/web.config.bak"
+      - "{{BaseURL}}/.env.bak"
+      - "{{BaseURL}}/.env.old"
+      - "{{BaseURL}}/config.yml.bak"
+
+    headers:
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36"
+      X-Forwarded-For: "127.0.0.1"
+      X-Custom-IP-Authorization: "127.0.0.1"
+
+    stop-at-first-match: true
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+
+      - type: word
+        part: body
+        words:
+          - "DB_PASSWORD"
+          - "DB_HOST"
+          - "database"
+          - "password"
+          - "secret"
+          - "api_key"
+          - "connection_string"
+          - "AWS_ACCESS_KEY_ID"
+          - "AWS_SECRET_ACCESS_KEY"
+          - "<?php"
+          - "define('DB_"
+        condition: or
+
+      - type: word
+        part: body
+        words:
+          - "<!DOCTYPE"
+          - "<html"
+          - "404 Not Found"
+          - "Not Found</title>"
+        negative: true
+
+      - type: dsl
+        dsl:
+          - "len(body) > 50"
+          - "len(body) < 50000000"

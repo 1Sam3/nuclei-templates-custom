@@ -1,0 +1,54 @@
+id: cors-origin-reflection-credentials
+
+info:
+  name: CORS Origin Reflection with Credentials
+  author: pentester
+  severity: high
+  description: Detects CORS misconfiguration where arbitrary Origin is reflected with Access-Control-Allow-Credentials true
+  reference:
+    - https://portswigger.net/web-security/cors/access-control-allow-origin
+  classification:
+    cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:N
+    cvss-score: 8.8
+    cwe-id: CWE-346
+  tags: cors,misconfig,owasp
+  metadata:
+    max-request: 6
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/"
+      - "{{BaseURL}}/api/"
+      - "{{BaseURL}}/api/v1/"
+      - "{{BaseURL}}/api/user"
+      - "{{BaseURL}}/api/v1/user"
+      - "{{BaseURL}}/account"
+
+    headers:
+      Origin: "https://evil.attacker.com"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36"
+      X-Forwarded-For: "127.0.0.1"
+      X-Custom-IP-Authorization: "127.0.0.1"
+
+    stop-at-first-match: true
+
+    matchers-condition: and
+    matchers:
+      - type: word
+        part: header
+        words:
+          - "Access-Control-Allow-Origin: https://evil.attacker.com"
+          - "access-control-allow-origin: https://evil.attacker.com"
+        condition: or
+
+      - type: word
+        part: header
+        words:
+          - "Access-Control-Allow-Credentials: true"
+          - "access-control-allow-credentials: true"
+        condition: or
+
+      - type: status
+        status:
+          - 200

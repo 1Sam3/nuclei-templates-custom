@@ -1,0 +1,52 @@
+id: graphql-introspection-exposure
+
+info:
+  name: GraphQL Introspection Enabled
+  author: pentester
+  severity: medium
+  description: Detects GraphQL endpoints with introspection enabled, leaking the full API schema.
+  reference:
+    - https://portswigger.net/web-security/graphql
+  classification:
+    cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+    cvss-score: 5.3
+    cwe-id: CWE-200
+  tags: exposure,graphql,api,misconfig
+  metadata:
+    max-request: 4
+
+http:
+  - method: POST
+    path:
+      - "{{BaseURL}}/graphql"
+      - "{{BaseURL}}/api/graphql"
+      - "{{BaseURL}}/v1/graphql"
+      - "{{BaseURL}}/api/v1/graphql"
+
+    headers:
+      Content-Type: "application/json"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+
+    body: '{"query":"query{__schema{types{name kind fields{name}}}}"}'
+
+    stop-at-first-match: true
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+
+      - type: word
+        part: body
+        words:
+          - '"__schema"'
+          - '"types"'
+        condition: and
+
+      - type: word
+        part: body
+        words:
+          - '"errors"'
+          - 'Introspection'
+        negative: true

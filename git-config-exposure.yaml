@@ -1,0 +1,82 @@
+id: git-config-exposure
+
+info:
+  name: Exposed .git/config File
+  author: pentester
+  severity: high
+  description: Detects exposed .git/config files that may leak repository metadata, remote URLs with embedded credentials, and enable full source code disclosure
+  reference:
+    - https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/05-Review_Webserver_Metafiles_for_Information_Leakage
+  classification:
+    cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+    cvss-score: 7.5
+    cwe-id: CWE-538
+  tags: exposure,git,config,bypass
+  metadata:
+    max-request: 20
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/.git/config"
+      - "{{BaseURL}}//.git/config"
+      - "{{BaseURL}}/./.git/config"
+      - "{{BaseURL}}/.git/./config"
+      - "{{BaseURL}}/.git//config"
+      - "{{BaseURL}}/.git/config/"
+      - "{{BaseURL}}/.git/config."
+      - "{{BaseURL}}/.git/config%20"
+      - "{{BaseURL}}/.git/config%00"
+      - "{{BaseURL}}/.git/config;.css"
+      - "{{BaseURL}}/.git%2Fconfig"
+      - "{{BaseURL}}/%2Egit/config"
+      - "{{BaseURL}}/%2e%67it/config"
+      - "{{BaseURL}}/.GIT/config"
+      - "{{BaseURL}}/.git/CONFIG"
+      - "{{BaseURL}}/.git/HEAD"
+      - "{{BaseURL}}//.git/HEAD"
+      - "{{BaseURL}}/.git/description"
+      - "{{BaseURL}}//.git/description"
+      - "{{BaseURL}}/.git/logs/HEAD"
+
+    headers:
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36"
+      X-Forwarded-For: "127.0.0.1"
+      X-Originating-IP: "127.0.0.1"
+      X-Custom-IP-Authorization: "127.0.0.1"
+
+    stop-at-first-match: true
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+
+      - type: word
+        part: body
+        words:
+          - "repositoryformatversion"
+          - "[core]"
+          - "logallrefupdates"
+          - "filemode ="
+          - "bare = false"
+          - "ref: refs/heads/"
+          - "Unnamed repository"
+          - "0000000000000000000000000000000000000000"
+        condition: or
+
+      - type: word
+        part: body
+        words:
+          - "<!DOCTYPE"
+          - "<html"
+          - "<HTML"
+          - "404 Not Found"
+          - "Not Found</title>"
+        negative: true
+
+      - type: dsl
+        dsl:
+          - "len(body) > 15"
+          - "len(body) < 100000"

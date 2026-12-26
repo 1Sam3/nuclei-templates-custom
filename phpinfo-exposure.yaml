@@ -1,0 +1,76 @@
+id: phpinfo-page-exposure
+
+info:
+  name: Exposed phpinfo() Page
+  author: pentester
+  severity: medium
+  description: Detects exposed phpinfo() pages that reveal PHP version, loaded modules, environment variables, server paths and configuration details
+  reference:
+    - https://www.php.net/manual/en/function.phpinfo.php
+  classification:
+    cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+    cvss-score: 5.3
+    cwe-id: CWE-200
+  tags: exposure,php,info,config
+  metadata:
+    max-request: 14
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/phpinfo.php"
+      - "{{BaseURL}}/info.php"
+      - "{{BaseURL}}/php_info.php"
+      - "{{BaseURL}}/test.php"
+      - "{{BaseURL}}/php.php"
+      - "{{BaseURL}}/i.php"
+      - "{{BaseURL}}/admin/phpinfo.php"
+      - "{{BaseURL}}/phpinfo/"
+      - "{{BaseURL}}/phpinfo.php?source=1"
+      - "{{BaseURL}}/.phpinfo.php"
+      - "{{BaseURL}}/PHPINFO.PHP"
+      - "{{BaseURL}}/PHPINFO.php"
+      - "{{BaseURL}}/Phpinfo.php"
+      - "{{BaseURL}}/phpinfo.php.bak"
+
+    headers:
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36"
+      X-Forwarded-For: "127.0.0.1"
+      X-Originating-IP: "127.0.0.1"
+      X-Custom-IP-Authorization: "127.0.0.1"
+
+    stop-at-first-match: true
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+
+      - type: word
+        part: body
+        words:
+          - "phpinfo()"
+          - "PHP Version"
+          - "PHP Extension"
+          - "PHP Core"
+          - "Configuration File (php.ini) Path"
+          - "Loaded Configuration File"
+          - "allow_url_fopen"
+          - "display_errors"
+          - "DOCUMENT_ROOT"
+        condition: or
+
+      - type: word
+        part: body
+        words:
+          - "404 Not Found"
+          - "Not Found</title>"
+          - "403 Forbidden"
+          - "Access denied"
+        negative: true
+
+      - type: dsl
+        dsl:
+          - "len(body) > 200"
+          - "len(body) < 1000000"

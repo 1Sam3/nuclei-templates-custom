@@ -1,0 +1,52 @@
+id: directory-listing-index-of
+
+info:
+  name: Directory Listing Enabled (Index Of)
+  author: pentester
+  severity: low
+  description: Detects open directory listings that expose files and directories.
+  reference:
+    - https://owasp.org/www-community/attacks/Information_exposure
+  classification:
+    cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+    cvss-score: 5.3
+    cwe-id: CWE-548
+  tags: exposure,misconfig,directory
+  metadata:
+    max-request: 6
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/uploads/"
+      - "{{BaseURL}}/backup/"
+      - "{{BaseURL}}/files/"
+      - "{{BaseURL}}/images/"
+      - "{{BaseURL}}/assets/"
+      - "{{BaseURL}}/logs/"
+
+    headers:
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+
+    stop-at-first-match: true
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+
+      - type: word
+        part: body
+        words:
+          - "Index of /"
+          - "<title>Index of"
+          - "Directory Listing For"
+        condition: or
+
+      - type: word
+        part: body
+        words:
+          - "404 Not Found"
+          - "403 Forbidden"
+        negative: true

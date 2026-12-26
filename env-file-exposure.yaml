@@ -1,0 +1,90 @@
+id: env-file-exposure
+
+info:
+  name: Exposed .env File
+  author: pentester
+  severity: high
+  description: Detects exposed .env files containing environment variables, credentials and secrets
+  reference:
+    - https://owasp.org/www-community/attacks/Information_exposure
+  classification:
+    cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+    cvss-score: 7.5
+    cwe-id: CWE-538
+  tags: exposure,env,config,secrets,apikey
+  metadata:
+    max-request: 16
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/.env"
+      - "{{BaseURL}}//.env"
+      - "{{BaseURL}}/.env.bak"
+      - "{{BaseURL}}/.env.backup"
+      - "{{BaseURL}}/.env.local"
+      - "{{BaseURL}}/.env.production"
+      - "{{BaseURL}}/.env.prod"
+      - "{{BaseURL}}/.env.dev"
+      - "{{BaseURL}}/.env.development"
+      - "{{BaseURL}}/.env.old"
+      - "{{BaseURL}}/.env.save"
+      - "{{BaseURL}}/.env.example"
+      - "{{BaseURL}}/.env.sample"
+      - "{{BaseURL}}/.env.dist"
+      - "{{BaseURL}}/.env.template"
+      - "{{BaseURL}}/.env.txt"
+
+    headers:
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36"
+      X-Forwarded-For: "127.0.0.1"
+      X-Originating-IP: "127.0.0.1"
+      X-Custom-IP-Authorization: "127.0.0.1"
+
+    stop-at-first-match: true
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+
+      - type: regex
+        part: body
+        regex:
+          - "(?m)^[A-Z_][A-Z0-9_]*\\s*="
+
+      - type: word
+        part: body
+        words:
+          - "APP_KEY"
+          - "APP_SECRET"
+          - "API_KEY"
+          - "DB_PASSWORD"
+          - "DB_HOST"
+          - "DATABASE_URL"
+          - "SECRET_KEY"
+          - "AWS_ACCESS_KEY_ID"
+          - "AWS_SECRET_ACCESS_KEY"
+          - "JWT_SECRET"
+          - "MAIL_PASSWORD"
+          - "REDIS_URL"
+          - "STRIPE_KEY"
+          - "SENDGRID_API_KEY"
+          - "SMTP_PASSWORD"
+        condition: or
+
+      - type: word
+        part: body
+        words:
+          - "<!DOCTYPE"
+          - "<html"
+          - "404 Not Found"
+          - "Not Found</title>"
+        negative: true
+
+      - type: dsl
+        dsl:
+          - "len(body) > 30"
+          - "len(body) < 100000"
+

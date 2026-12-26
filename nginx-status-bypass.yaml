@@ -1,0 +1,70 @@
+id: nginx-status-bypass
+
+info:
+  name: Nginx Stub Status 403 Bypass
+  author: pentester
+  severity: medium
+  description: Detects Nginx stub_status endpoint exposed via 403 bypass headers or path normalization
+  reference:
+    - https://nginx.org/en/docs/http/ngx_http_stub_status_module.html
+  classification:
+    cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+    cvss-score: 5.3
+    cwe-id: CWE-200
+  tags: nginx,status,bypass,misconfig
+  metadata:
+    max-request: 10
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/nginx_status"
+      - "{{BaseURL}}/nginx_status/"
+      - "{{BaseURL}}/status"
+      - "{{BaseURL}}/status/"
+      - "{{BaseURL}}/stub_status"
+      - "{{BaseURL}}/stub_status/"
+      - "{{BaseURL}}/basic_status"
+      - "{{BaseURL}}/nginx-status"
+      - "{{BaseURL}}/nginx_status?auto"
+      - "{{BaseURL}}/status?auto"
+
+    headers:
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36"
+      X-Forwarded-For: "127.0.0.1"
+      X-Originating-IP: "127.0.0.1"
+      X-Remote-IP: "127.0.0.1"
+      X-Custom-IP-Authorization: "127.0.0.1"
+      X-Original-URL: "/nginx_status"
+      X-Rewrite-URL: "/nginx_status"
+
+    stop-at-first-match: true
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+
+      - type: word
+        part: body
+        words:
+          - "Active connections:"
+          - "server accepts handled requests"
+          - "Reading:"
+          - "Writing:"
+          - "Waiting:"
+        condition: or
+
+      - type: word
+        part: body
+        words:
+          - "<!DOCTYPE"
+          - "<html"
+          - "403 Forbidden"
+        negative: true
+
+      - type: dsl
+        dsl:
+          - "len(body) > 20"
+          - "len(body) < 5000"

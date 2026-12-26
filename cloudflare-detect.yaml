@@ -1,0 +1,44 @@
+id: cloudflare-waf-detect
+
+info:
+  name: Cloudflare WAF Detection
+  author: pentester
+  severity: info
+  description: Passive detection of Cloudflare WAF via response headers and cookies
+  tags: waf,cloudflare,detect,tech
+  metadata:
+    max-request: 1
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/"
+
+    headers:
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36"
+
+    matchers-condition: or
+    matchers:
+      - type: word
+        part: header
+        words:
+          - "cf-ray:"
+          - "server: cloudflare"
+          - "cf-mitigated:"
+        condition: or
+        case-insensitive: true
+
+      - type: word
+        part: header
+        words:
+          - "__cf_bm"
+          - "cf_clearance"
+        condition: or
+
+      - type: word
+        part: body
+        words:
+          - "Attention Required! | Cloudflare"
+          - "Just a moment..."
+          - "challenges.cloudflare.com"
+        condition: or

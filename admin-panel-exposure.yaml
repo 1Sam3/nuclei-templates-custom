@@ -1,0 +1,76 @@
+id: admin-panel-exposure
+
+info:
+  name: Admin Panel Exposure
+  author: pentester
+  severity: medium
+  description: Detects exposed admin panels and login pages that may be accessible without authentication
+  reference:
+    - https://owasp.org/www-community/attacks/Information_exposure
+  classification:
+    cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+    cvss-score: 5.3
+    cwe-id: CWE-200
+  tags: exposure,admin,panel,login
+  metadata:
+    max-request: 16
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/admin"
+      - "{{BaseURL}}/admin/"
+      - "{{BaseURL}}/admin/login"
+      - "{{BaseURL}}/administrator"
+      - "{{BaseURL}}/administrator/"
+      - "{{BaseURL}}/wp-admin"
+      - "{{BaseURL}}/wp-admin/"
+      - "{{BaseURL}}/manager"
+      - "{{BaseURL}}/manager/html"
+      - "{{BaseURL}}/dashboard"
+      - "{{BaseURL}}/dashboard/login"
+      - "{{BaseURL}}/panel"
+      - "{{BaseURL}}/cpanel"
+      - "{{BaseURL}}/phpmyadmin"
+      - "{{BaseURL}}/phpmyadmin/"
+      - "{{BaseURL}}/admin.php"
+
+    headers:
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36"
+      X-Forwarded-For: "127.0.0.1"
+      X-Custom-IP-Authorization: "127.0.0.1"
+      X-Original-URL: "/admin"
+
+    stop-at-first-match: true
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+
+      - type: word
+        part: body
+        words:
+          - "Admin"
+          - "Administrator"
+          - "Login"
+          - "Sign in"
+          - "Dashboard"
+          - "Control Panel"
+          - "phpMyAdmin"
+        condition: or
+
+      - type: word
+        part: body
+        words:
+          - "404 Not Found"
+          - "Not Found</title>"
+          - "403 Forbidden"
+          - "Access denied"
+        negative: true
+
+      - type: dsl
+        dsl:
+          - "len(body) > 100"
+          - "len(body) < 500000"

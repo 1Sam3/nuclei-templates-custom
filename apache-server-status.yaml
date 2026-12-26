@@ -1,0 +1,71 @@
+id: apache-server-status-exposure
+
+info:
+  name: Apache mod_status /server-status Exposure
+  author: pentester
+  severity: medium
+  description: Detects exposed Apache mod_status /server-status page that reveals internal IPs, URLs, request statistics and active requests
+  reference:
+    - https://httpd.apache.org/docs/2.4/mod/mod_status.html
+  classification:
+    cvss-metrics: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+    cvss-score: 5.3
+    cwe-id: CWE-200
+  tags: exposure,apache,status,config,info
+  metadata:
+    max-request: 8
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/server-status"
+      - "{{BaseURL}}/server-status/"
+      - "{{BaseURL}}/server-status?auto"
+      - "{{BaseURL}}/server-status?notable"
+      - "{{BaseURL}}/server-info"
+      - "{{BaseURL}}/server-info/"
+      - "{{BaseURL}}/apache-status"
+      - "{{BaseURL}}/server-status/index.html"
+
+    headers:
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36"
+      X-Forwarded-For: "127.0.0.1"
+      X-Originating-IP: "127.0.0.1"
+      X-Custom-IP-Authorization: "127.0.0.1"
+
+    stop-at-first-match: true
+
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+
+      - type: word
+        part: body
+        words:
+          - "Apache Server Status"
+          - "Server Version:"
+          - "Current Time:"
+          - "Parent Server Config. Generation:"
+          - "Server uptime:"
+          - "Total accesses:"
+          - "Total kBytes:"
+          - "CPU Usage:"
+          - "Apache Server Information"
+        condition: or
+
+      - type: word
+        part: body
+        words:
+          - "<!DOCTYPE"
+          - "<html"
+          - "404 Not Found"
+          - "403 Forbidden"
+          - "Not Found</title>"
+        negative: true
+
+      - type: dsl
+        dsl:
+          - "len(body) > 100"
+          - "len(body) < 500000"
